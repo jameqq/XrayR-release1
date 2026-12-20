@@ -1,7 +1,7 @@
 version: '3'
 services: 
   xrayr: 
-    image: ghcr.io/wyx2685/xrayr:master
+    image: docker.io/jamqi20/xray2023:latest
     volumes:
       - ./config:/etc/XrayR/ # 映射配置文件夹
     restart: always

@@ -111,15 +111,18 @@ update() {
 #        fi
 #        return 0
 #    fi
-    bash <(curl -Ls "${raw_base}/install.sh") "$version"
-    if [[ $? == 0 ]]; then
+    local installer
+    installer=$(mktemp) || exit 1
+    if curl -fsSL "${raw_base}/install.sh" -o "$installer" && bash -n "$installer" && bash "$installer" "$version"; then
+        rm -f "$installer"
         echo -e "${green}更新完成，已自动重启 XrayR，请使用 XrayR log 查看运行日志${plain}"
-        exit
+        exit 0
     fi
-
+    rm -f "$installer"
     if [[ $# == 0 ]]; then
         before_show_menu
     fi
+    return 1
 }
 
 config() {
@@ -273,13 +276,14 @@ install_bbr() {
 }
 
 update_shell() {
-    wget -O /usr/bin/XrayR -N --no-check-certificate "${raw_base}/XrayR.sh"
-    if [[ $? != 0 ]]; then
+    local script
+    script=$(mktemp /usr/bin/.XrayR.XXXXXXXX) || return 1
+    if ! curl -fsSL "${raw_base}/XrayR.sh" -o "$script" || ! bash -n "$script" || ! chmod 755 "$script" || ! mv -f "$script" /usr/bin/XrayR; then
+        rm -f "$script"
         echo ""
         echo -e "${red}下载脚本失败，请检查本机能否连接 Github${plain}"
         before_show_menu
     else
-        chmod +x /usr/bin/XrayR
         echo -e "${green}升级脚本成功，请重新运行脚本${plain}" && exit 0
     fi
 }
@@ -465,7 +469,7 @@ if [[ $# > 0 ]]; then
         ;;
         "log") check_install 0 && show_log 0
         ;;
-        "update") check_install 0 && update 0 $2
+        "update") check_install 0 && update 0 "$2"
         ;;
         "config") config $*
         ;;

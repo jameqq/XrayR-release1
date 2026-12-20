@@ -63,12 +63,10 @@ download() {
 }
 
 install_XrayR() {
-    if [[ -e /usr/local/XrayR/ ]]; then
-        rm -rf /usr/local/XrayR/
-    fi
-
-    mkdir -p /usr/local/XrayR/
-    cd /usr/local/XrayR/ || exit 1
+    mkdir -p /usr/local/XrayR/ || exit 1
+    stage=$(mktemp -d /usr/local/XrayR/.install.XXXXXXXX) || exit 1
+    trap 'rm -rf -- "$stage"' EXIT
+    cd "$stage" || exit 1
 
     if [[ $# == 0 || -z ${1:-} ]]; then
         last_version=$(curl --fail --location --show-error --silent --retry 3 \
@@ -82,10 +80,11 @@ install_XrayR() {
         if [[ $1 == v* || $1 == V* ]]; then
             last_version=$1
         else
-            last_version="v$1"
+            last_version="V.$1"
         fi
     fi
 
+    [[ $last_version =~ ^[vV]?\.?[0-9]+\.[0-9]+\.[0-9]+([+-][A-Za-z0-9.-]+)?$ ]] || { echo "版本号无效";exit 1; }
     echo -e "检测到 XrayR 版本：${last_version}，开始安装"
     download XrayR-linux.zip \
         "${github_url}/releases/download/${last_version}/XrayR-linux-${arch}.zip" || {
@@ -93,11 +92,17 @@ install_XrayR() {
         exit 1
     }
 
+    download XrayR-linux.zip.dgst "${github_url}/releases/download/${last_version}/XrayR-linux-${arch}.zip.dgst" || exit 1
+    digest=$(awk '/^SHA(2-)?256=/ {print $2}' XrayR-linux.zip.dgst)
+    [[ $digest =~ ^[a-fA-F0-9]{64}$ ]] && echo "$digest  XrayR-linux.zip" | sha256sum -c - || {
+        echo "XrayR SHA-256 校验失败，未替换程序"
+        exit 1
+    }
     unzip -o XrayR-linux.zip || {
         echo -e "${red}解压 XrayR-linux.zip 失败${plain}"
         exit 1
     }
-    rm -f XrayR-linux.zip
+    rm -f XrayR-linux.zip XrayR-linux.zip.dgst
 
     # Release 中若不是标准文件名 XrayR，则自动把唯一的 XrayR-* 二进制改名。
     if [[ ! -f XrayR ]]; then
@@ -114,7 +119,8 @@ install_XrayR() {
         echo -e "${red}XrayR 二进制文件不存在或为空${plain}"
         exit 1
     fi
-    chmod +x XrayR
+    chmod +x XrayR || exit 1
+    ./XrayR version >/dev/null || exit 1
 
     mkdir -p /etc/XrayR/
     fresh_install=0
@@ -128,11 +134,15 @@ install_XrayR() {
         fi
     done
 
-    rm -f /etc/systemd/system/XrayR.service
-    download /etc/systemd/system/XrayR.service "${raw_base}/XrayR.service" || {
+    download XrayR.service "${raw_base}/XrayR.service" || {
         echo -e "${red}下载 XrayR.service 失败${plain}"
         exit 1
     }
+    install -m 0644 XrayR.service /etc/systemd/system/XrayR.service || exit 1
+    for asset in geoip.dat geosite.dat; do
+        if [[ -f $asset ]]; then mv -f "$asset" /usr/local/XrayR/ || exit 1; fi
+    done
+    mv -f XrayR /usr/local/XrayR/XrayR || exit 1
     systemctl daemon-reload
     systemctl enable XrayR || {
         echo -e "${red}设置 XrayR 开机自启失败${plain}"
