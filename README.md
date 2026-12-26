@@ -14,6 +14,23 @@ Find the source code here: [jameqq/XrayRP](https://github.com/jameqq/XrayRP)
 ```
 bash <(curl -Ls https://raw.githubusercontent.com/jameqq/XrayR-release1/master/install.sh)
 ```
+全新安装后先编辑 `/etc/XrayR/config.yml`，配置完成后执行 `systemctl enable --now XrayR`。原有的指定版本更新方式继续可用。
+
+## 联合安装 Metron Agent 1.2.0 与 XrayR
+
+新 VPS 请先在 [SSPanel-Metron](https://github.com/jameqq/SSPanel-Metron) 运维中心选择“新增节点 / VPS”，生成一次性绑定码。优先使用面板生成的安装命令。也可以下载本仓库的脚本，使用自己的 HTTPS 面板地址运行以下命令。
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jameqq/XrayR-release1/master/install.sh -o install.sh &&
+bash install.sh --with-agent https://panel.example.org
+```
+
+此入口校验匹配的面板安装脚本 SHA-256，然后交给面板的 `full` 流程。请在终端提示时输入绑定码，勿将它拼进命令。面板脚本校验签名并启动 Agent，使用固定提交的安装器下载 XrayRP 正式版。脚本校验失败时不会降级到未验证的安装方式。
+
+- 新机需使用支持 systemd 和 OpenSSL 3 的 Linux amd64 或 arm64。安装后手动配置 ApiHost、NodeID 和 ApiKey，再启动 XrayR。等待心跳，在运维中心分别升级 Agent 和 XrayR。
+- 已有 Shell 或 Docker 后端请在面板选择仅安装 Agent，避免重新安装后端。已绑定主机请使用原绑定网站的升级入口。
+- 面板安装脚本有更新时，请使用后台生成的配套命令。不要关闭校验。
+
 # Docker 安装
 
 将本仓库的 docker-compose.yml 和 config 目录放到 /root/XrayR-release，在本机填写 config/config.yml，确认使用独立、可写的持久化配置目录。切勿提交真实配置。

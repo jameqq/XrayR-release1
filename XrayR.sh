@@ -87,14 +87,12 @@ before_show_menu() {
 }
 
 install() {
-    bash <(curl -Ls "${raw_base}/install.sh")
-    if [[ $? == 0 ]]; then
-        if [[ $# == 0 ]]; then
-            start
-        else
-            start 0
-        fi
-    fi
+    local installer result
+    installer=$(mktemp) || return 1
+    curl -fsSL "${raw_base}/install.sh" -o "$installer" && bash -n "$installer" && bash "$installer"
+    result=$?
+    rm -f -- "$installer"
+    return "$result"
 }
 
 update() {

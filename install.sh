@@ -12,6 +12,26 @@ raw_base="https://raw.githubusercontent.com/${script_repo}/master"
 
 [[ $EUID -ne 0 ]] && echo -e "${red}错误：${plain} 必须使用root用户运行此脚本！\n" && exit 1
 
+# The panel owns enrollment, signature checks and the pinned XrayR installer.
+if [[ ${1:-} == --with-agent ]]; then
+    panel=${2%/}
+    if [[ $# != 2 || ! $panel =~ ^https://[a-zA-Z0-9.-]+(:[0-9]+)?$ ]]; then
+        echo '用法：bash install.sh --with-agent https://panel.example.org' >&2
+        exit 2
+    fi
+    umask 077
+    installer=$(mktemp) || exit 1
+    trap 'rm -f -- "$installer"' EXIT
+    curl -fsS --connect-timeout 10 --max-time 60 --retry 2 "$panel/manager/install.sh" -o "$installer" || exit 1
+    # SSPanel-Metron manager/install.sh for Agent 1.2.0
+    if ! echo "ef86e18f19ad78c4ec5b2825667095a81136d7ad0210f42f6372252424d536a3  $installer" | sha256sum -c -; then
+        echo '面板安装脚本版本不匹配，请使用运维中心生成的安装命令。' >&2
+        exit 1
+    fi
+    bash "$installer" "$panel" full
+    exit $?
+fi
+
 if [[ -f /etc/redhat-release ]]; then
     release="centos"
 elif grep -Eqi "debian" /etc/issue /proc/version 2>/dev/null; then
@@ -143,11 +163,7 @@ install_XrayR() {
         if [[ -f $asset ]]; then mv -f "$asset" /usr/local/XrayR/ || exit 1; fi
     done
     mv -f XrayR /usr/local/XrayR/XrayR || exit 1
-    systemctl daemon-reload
-    systemctl enable XrayR || {
-        echo -e "${red}设置 XrayR 开机自启失败${plain}"
-        exit 1
-    }
+    systemctl daemon-reload || exit 1
 
     download /usr/bin/XrayR.tmp "${raw_base}/XrayR.sh" || {
         echo -e "${red}下载 XrayR 管理脚本失败${plain}"
@@ -163,10 +179,11 @@ install_XrayR() {
     ln -sfn /usr/bin/XrayR /usr/bin/xrayr
 
     if [[ $fresh_install == 1 ]]; then
-        echo -e "${green}XrayR ${last_version}${plain} 安装完成，已设置开机自启"
-        echo "全新安装，请先编辑 /etc/XrayR/config.yml，配置完成后执行：XrayR start"
+        echo -e "${green}XrayR ${last_version}${plain} 安装完成，等待手动配置"
+        echo "全新安装，请先编辑 /etc/XrayR/config.yml，配置完成后执行：systemctl enable --now XrayR"
     else
-        systemctl restart XrayR
+        systemctl enable XrayR || exit 1
+        systemctl restart XrayR || exit 1
         sleep 2
         if check_status; then
             echo -e "${green}XrayR ${last_version} 安装并启动成功${plain}"
