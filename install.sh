@@ -13,22 +13,24 @@ raw_base="https://raw.githubusercontent.com/${script_repo}/master"
 [[ $EUID -ne 0 ]] && echo -e "${red}错误：${plain} 必须使用root用户运行此脚本！\n" && exit 1
 
 # The panel owns enrollment, signature checks and the pinned XrayR installer.
-if [[ ${1:-} == --with-agent ]]; then
+if [[ ${1:-} == --with-agent || ${1:-} == --update-agent ]]; then
+    mode=full
+    if [[ $1 == --update-agent ]]; then mode=update; fi
     panel=${2%/}
     if [[ $# != 2 || ! $panel =~ ^https://[a-zA-Z0-9.-]+(:[0-9]+)?$ ]]; then
-        echo '用法：bash install.sh --with-agent https://panel.example.org' >&2
+        echo '用法：bash install.sh {--with-agent|--update-agent} https://panel.example.org' >&2
         exit 2
     fi
     umask 077
     installer=$(mktemp) || exit 1
     trap 'rm -f -- "$installer"' EXIT
     curl -fsS --connect-timeout 10 --max-time 60 --retry 2 "$panel/manager/install.sh" -o "$installer" || exit 1
-    # SSPanel-Metron manager/install.sh for Agent 1.2.0
-    if ! echo "ef86e18f19ad78c4ec5b2825667095a81136d7ad0210f42f6372252424d536a3  $installer" | sha256sum -c -; then
+    # SSPanel-Metron manager/install.sh for Agent 1.2.1
+    if ! echo "ac3e1fcf1fead71899b7a483e2525ecf078bd85ccacc475e86b6acce39becb6d  $installer" | sha256sum -c -; then
         echo '面板安装脚本版本不匹配，请使用运维中心生成的安装命令。' >&2
         exit 1
     fi
-    bash "$installer" "$panel" full
+    bash "$installer" "$panel" "$mode"
     exit $?
 fi
 
