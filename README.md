@@ -27,7 +27,7 @@ bash install.sh --with-agent https://panel.example.org
 
 此入口校验匹配的面板安装脚本 SHA-256，然后交给面板的 `full` 流程。请在终端提示时输入绑定码，勿将它拼进命令。面板脚本校验签名并启动 Agent，使用固定提交的安装器下载 XrayRP 正式版。脚本校验失败时不会降级到未验证的安装方式。
 
-- 新机需使用支持 systemd 和 OpenSSL 3 的 Linux amd64 或 arm64。安装后手动配置 ApiHost、NodeID 和 ApiKey，再启动 XrayR。等待心跳，在运维中心分别升级 Agent 和 XrayR。
+- 新机需使用支持 systemd 和 OpenSSL 3.x 或 1.1.1 的 Linux amd64 或 arm64。OpenSSL 1.1.1 通过 Python 3 标准库 ctypes 调用系统 libcrypto.so.1.1 验证 Ed25519 签名，验签失败即停止。安装后手动配置 ApiHost、NodeID 和 ApiKey，再启动 XrayR。等待心跳，在运维中心分别升级 Agent 和 XrayR。
 - 已有 Shell 或 Docker 后端请在面板选择仅安装 Agent，避免重新安装后端。已绑定主机可使用原绑定网站的升级入口，或用本版脚本执行 `bash install.sh --update-agent https://panel.example.org`。请替换为绑定时的面板地址。此命令只升级 Agent，检查原身份和任务状态、校验签名并备份原文件，不重装或重启 XrayR。
 - 面板安装脚本有更新时，请使用后台生成的配套命令。不要关闭校验。
 
