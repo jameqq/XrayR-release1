@@ -1,0 +1,17 @@
+# 示例配置。替换面板、API key、节点 ID、证书和密钥路径后使用。
+# 已有 Nodes 列表时只追加一项。要求支持 NaiveProxy 的 XrayRP。
+Nodes:
+  - PanelType: SSPanel
+    ApiConfig:
+      ApiHost: "https://panel.example.org"
+      ApiKey: "REPLACE_WITH_PANEL_KEY"
+      NodeID: 990
+      NodeType: NaiveProxy
+    ControllerConfig:
+      ListenIP: "0.0.0.0"
+      UpdatePeriodic: 60
+      CertConfig:
+        CertMode: file
+        CertDomain: "naive.example.org"
+        CertFile: /etc/XrayR/cert/fullchain.pem
+        KeyFile: /etc/XrayR/cert/privkey.pem
