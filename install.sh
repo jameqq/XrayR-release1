@@ -25,13 +25,21 @@ if [[ ${1:-} == --with-agent || ${1:-} == --update-agent ]]; then
     installer=$(mktemp) || exit 1
     trap 'rm -f -- "$installer"' EXIT
     curl -fsS --connect-timeout 10 --max-time 60 --retry 2 "$panel/manager/install.sh" -o "$installer" || exit 1
-    # SSPanel-Metron manager/install.sh for Agent 1.2.1
+    # Agent 1.2.2 uses the same pinned bootstrap. The panel signs the binaries.
     if ! echo "ed655d844e55d7a5378d19c8016bcfa2706311a8739b7f85d225fb514b8d997b  $installer" | sha256sum -c -; then
         echo '面板安装脚本版本不匹配，请使用运维中心生成的安装命令。' >&2
         exit 1
     fi
-    bash "$installer" "$panel" "$mode"
-    exit $?
+    bash "$installer" "$panel" "$mode" || exit $?
+    if ! systemctl is-active --quiet metron-agent || ! installed=$(/usr/local/bin/metron-agent version); then
+        echo '无法确认 Agent 运行状态，请检查 metron-agent 服务。' >&2
+        exit 1
+    fi
+    echo "Metron Agent $installed"
+    if [[ $(printf '%s\n' 1.2.2 "$installed" | sort -V | head -n 1) != 1.2.2 ]]; then
+        echo '当前 Agent 低于 1.2.2，请核对面板分发的签名包。' >&2
+    fi
+    exit 0
 fi
 
 if [[ -f /etc/redhat-release ]]; then

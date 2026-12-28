@@ -16,7 +16,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/jameqq/XrayR-release1/master/i
 ```
 全新安装后先编辑 `/etc/XrayR/config.yml`，配置完成后执行 `systemctl enable --now XrayR`。原有的指定版本更新方式继续可用。
 
-## 联合安装 Metron Agent 1.2.1 与 XrayR
+## 联合安装 Metron Agent 1.2.2 与 XrayR
 
 新 VPS 请先在 [SSPanel-Metron](https://github.com/jameqq/SSPanel-Metron) 运维中心选择“新增节点 / VPS”，生成一次性绑定码。优先使用面板生成的安装命令。也可以下载本仓库的脚本，使用自己的 HTTPS 面板地址运行以下命令。
 
@@ -24,6 +24,8 @@ bash <(curl -Ls https://raw.githubusercontent.com/jameqq/XrayR-release1/master/i
 curl -fsSL https://raw.githubusercontent.com/jameqq/XrayR-release1/master/install.sh -o install.sh &&
 bash install.sh --with-agent https://panel.example.org
 ```
+
+请先在面板部署并签署 Agent 1.2.2 的 amd64 和 arm64 程序包。安装或更新完成后脚本会检查服务并显示本机实际版本。若版本偏旧，请先核对面板分发的签名包。
 
 此入口校验匹配的面板安装脚本 SHA-256，然后交给面板的 `full` 流程。请在终端提示时输入绑定码，勿将它拼进命令。面板脚本校验签名并启动 Agent，使用固定提交的安装器下载 XrayRP 正式版。脚本校验失败时不会降级到未验证的安装方式。
 
