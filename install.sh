@@ -190,6 +190,7 @@ install_XrayR() {
 
     if [[ $fresh_install == 1 ]]; then
         echo -e "${green}XrayR ${last_version}${plain} 安装完成，等待手动配置"
+        echo "NaiveProxy 请参考 config/naive.example.yml，9.12.29 起面板可选 H2（TCP）、H3（UDP）或双协议。请按需放行端口。"
         echo "全新安装，请先编辑 /etc/XrayR/config.yml，配置完成后执行：systemctl enable --now XrayR"
     else
         systemctl enable XrayR || exit 1

@@ -1,5 +1,8 @@
 # 示例配置。替换面板、API key、节点 ID、证书和密钥路径后使用。
-# 已有 Nodes 列表时只追加一项。要求支持 NaiveProxy 的 XrayRP。
+# 已有 Nodes 列表时只追加一项。传输模式由 SSPanel 节点地址下发，未设置时使用 H2。
+# XrayRP 9.12.29+ 示例 naive.example.org;port=8443|sni=naive.example.org|transport=dual
+# h2 仅 TCP，h3 仅 UDP，dual 同端口 TCP + UDP。Docker 非 host 模式需映射对应协议。
+# 回退到旧版前先将面板切回 h2 并更新客户端订阅。
 Nodes:
   - PanelType: SSPanel
     ApiConfig:
