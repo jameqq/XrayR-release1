@@ -26,7 +26,8 @@ if [[ ${1:-} == --with-agent || ${1:-} == --update-agent ]]; then
     trap 'rm -f -- "$installer"' EXIT
     curl -fsS --connect-timeout 10 --max-time 60 --retry 2 "$panel/manager/install.sh" -o "$installer" || exit 1
     # Check the bootstrap before it verifies the signed Agent.
-    if ! echo "ed655d844e55d7a5378d19c8016bcfa2706311a8739b7f85d225fb514b8d997b  $installer" | sha256sum -c -; then
+    if ! echo "fa333b0f371dfda62f84ab7a72e917aee9aede6ac672b037cf88ec0dc5eaf485  $installer" | sha256sum -c --status - &&
+       ! echo "ed655d844e55d7a5378d19c8016bcfa2706311a8739b7f85d225fb514b8d997b  $installer" | sha256sum -c --status -; then
         echo '面板安装脚本版本不匹配，请使用运维中心生成的安装命令。' >&2
         exit 1
     fi
