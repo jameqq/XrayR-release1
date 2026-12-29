@@ -1,6 +1,5 @@
-version: '3'
-services: 
-  xrayr: 
+services:
+  xrayr:
     image: docker.io/jamqi20/xray2023:latest
     volumes:
       - ./config:/etc/XrayR/ # 映射配置文件夹

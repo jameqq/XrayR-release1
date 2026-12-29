@@ -16,7 +16,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/jameqq/XrayR-release1/master/i
 ```
 全新安装后先编辑 `/etc/XrayR/config.yml`，配置完成后执行 `systemctl enable --now XrayR`。原有的指定版本更新方式继续可用。
 
-## 联合安装 Metron Agent 1.2.2 与 XrayR
+## 联合安装 Metron Agent 1.4.0 与 XrayR
 
 新 VPS 请先在 [SSPanel-Metron](https://github.com/jameqq/SSPanel-Metron) 运维中心选择“新增节点 / VPS”，生成一次性绑定码。优先使用面板生成的安装命令。也可以下载本仓库的脚本，使用自己的 HTTPS 面板地址运行以下命令。
 
@@ -25,7 +25,7 @@ curl -fsSL https://raw.githubusercontent.com/jameqq/XrayR-release1/master/instal
 bash install.sh --with-agent https://panel.example.org
 ```
 
-请先在面板部署并签署 Agent 1.2.2 的 amd64 和 arm64 程序包。安装或更新完成后脚本会检查服务并显示本机实际版本。若版本偏旧，请先核对面板分发的签名包。
+请先在面板部署并签署 Agent 1.4.0 的 amd64 和 arm64 程序包。安装或更新完成后脚本会检查服务并显示本机实际版本。若版本偏旧，请先核对面板分发的签名包。
 
 此入口校验匹配的面板安装脚本 SHA-256，然后交给面板的 `full` 流程。请在终端提示时输入绑定码，勿将它拼进命令。面板脚本校验签名并启动 Agent，使用固定提交的安装器下载 XrayRP 正式版。脚本校验失败时不会降级到未验证的安装方式。
 
@@ -46,3 +46,9 @@ docker compose up -d --no-deps xrayr
 旧版客户端将 `docker compose` 换为 `docker-compose`。默认镜像为 `docker.io/jamqi20/xray2023:latest`。通过 SSPanel-Metron 升级时，选择已同步的固定标签，Agent 会锁定摘要并仅重建 xrayr。不要同时手动更新。
 
 Shell 安装使用 XrayRP 的 Release 包和同名 .dgst。指定版本可传完整标签，如 `XrayR update V.9.12.20`，纯数字版本按 V. 前缀解析。面板管理已安装的 XrayR.service 时只替换验证过的程序并通过 systemd 重启，不重新运行安装脚本。
+
+### 9.12.30 更新和回退
+
+Shell 安装器先校验下载包和管理脚本。更新时请预留一份旧程序的空间。原程序及顶层 YAML、JSON 和 rulelist 保存在输出提示的 backup 目录，备份含敏感配置，请妥善保管。原服务正在运行时才重启，重启失败或 3 秒后未运行则恢复旧程序并返回失败。该检查只确认服务状态，更新后还需核对节点心跳和真实连接。人工回退时停止服务、用备份内的 XrayR 替换 /usr/local/XrayR/XrayR 后启动，保留流量队列。
+
+Docker 部署请在 docker-compose.yml 中直接填写固定镜像标签或完整摘要，例如 docker.io/jamqi20/xray2023:V.9.12.30。保留 image 字段的字面值供 Agent 核对。更新前记录旧镜像摘要并备份 config，先 pull 再 up，回退时改回旧摘要并重复上述步骤。

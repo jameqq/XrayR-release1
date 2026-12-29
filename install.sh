@@ -25,7 +25,7 @@ if [[ ${1:-} == --with-agent || ${1:-} == --update-agent ]]; then
     installer=$(mktemp) || exit 1
     trap 'rm -f -- "$installer"' EXIT
     curl -fsS --connect-timeout 10 --max-time 60 --retry 2 "$panel/manager/install.sh" -o "$installer" || exit 1
-    # Agent 1.2.2 uses the same pinned bootstrap. The panel signs the binaries.
+    # Check the bootstrap before it verifies the signed Agent.
     if ! echo "ed655d844e55d7a5378d19c8016bcfa2706311a8739b7f85d225fb514b8d997b  $installer" | sha256sum -c -; then
         echo '面板安装脚本版本不匹配，请使用运维中心生成的安装命令。' >&2
         exit 1
@@ -36,8 +36,8 @@ if [[ ${1:-} == --with-agent || ${1:-} == --update-agent ]]; then
         exit 1
     fi
     echo "Metron Agent $installed"
-    if [[ $(printf '%s\n' 1.2.2 "$installed" | sort -V | head -n 1) != 1.2.2 ]]; then
-        echo '当前 Agent 低于 1.2.2，请核对面板分发的签名包。' >&2
+    if [[ $(printf '%s\n' 1.4.0 "$installed" | sort -V | head -n 1) != 1.4.0 ]]; then
+        echo '当前 Agent 低于 1.4.0，请核对面板分发的签名包。' >&2
     fi
     exit 0
 fi
@@ -94,6 +94,8 @@ download() {
 
 install_XrayR() {
     mkdir -p /usr/local/XrayR/ || exit 1
+    exec 9>/usr/local/XrayR/.install.lock || exit 1
+    flock -n 9 || { echo '已有安装任务正在执行'; exit 1; }
     stage=$(mktemp -d /usr/local/XrayR/.install.XXXXXXXX) || exit 1
     trap 'rm -rf -- "$stage"' EXIT
     cd "$stage" || exit 1
@@ -150,58 +152,67 @@ install_XrayR() {
         exit 1
     fi
     chmod +x XrayR || exit 1
-    ./XrayR version >/dev/null || exit 1
+    banner=$(./XrayR version) || exit 1
+    if [[ $last_version == V.9.12.* && $banner != "XrayR ${last_version#V.} "* ]]; then
+        echo "版本与下载目标不符，未替换程序"
+        exit 1
+    fi
+    download XrayR.sh "${raw_base}/XrayR.sh" && bash -n XrayR.sh || exit 1
+    active=0
+    if [[ -f /usr/local/XrayR/XrayR ]]; then
+        check_status && active=1
+        backup=$(mktemp -d /usr/local/XrayR/backup.XXXXXXXX) || exit 1
+        cp -p /usr/local/XrayR/XrayR "$backup/XrayR" || exit 1
+        for config_file in /etc/XrayR/*.{yml,yaml,json} /etc/XrayR/rulelist; do
+            [[ -f $config_file ]] || continue
+            cp -p "$config_file" "$backup/" || exit 1
+        done
+        echo "已备份旧程序和配置到 $backup"
+    fi
 
     mkdir -p /etc/XrayR/
     fresh_install=0
     [[ ! -f /etc/XrayR/config.yml ]] && fresh_install=1
     for config_file in geoip.dat geosite.dat config.yml dns.json route.json custom_outbound.json custom_inbound.json rulelist; do
         if [[ ! -f /etc/XrayR/$config_file ]]; then
-            download "/etc/XrayR/$config_file" "${raw_base}/config/${config_file}" || {
+            download "$config_file.new" "${raw_base}/config/${config_file}" && install -m 0644 "$config_file.new" "/etc/XrayR/$config_file" || {
                 echo -e "${red}下载配置文件 ${config_file} 失败${plain}"
                 exit 1
             }
         fi
     done
 
-    download XrayR.service "${raw_base}/XrayR.service" || {
-        echo -e "${red}下载 XrayR.service 失败${plain}"
-        exit 1
-    }
-    install -m 0644 XrayR.service /etc/systemd/system/XrayR.service || exit 1
+    if [[ ! -e /etc/systemd/system/XrayR.service ]]; then
+        download XrayR.service "${raw_base}/XrayR.service" || exit 1
+        install -m 0644 XrayR.service /etc/systemd/system/XrayR.service || exit 1
+        systemctl daemon-reload || exit 1
+    fi
+    install -m 0755 XrayR.sh /usr/bin/XrayR || exit 1
+    ln -sfn /usr/bin/XrayR /usr/bin/xrayr || exit 1
     for asset in geoip.dat geosite.dat; do
-        if [[ -f $asset ]]; then mv -f "$asset" /usr/local/XrayR/ || exit 1; fi
+        if [[ -f $asset && ! -e /usr/local/XrayR/$asset ]]; then mv "$asset" /usr/local/XrayR/ || exit 1; fi
     done
     mv -f XrayR /usr/local/XrayR/XrayR || exit 1
-    systemctl daemon-reload || exit 1
-
-    download /usr/bin/XrayR.tmp "${raw_base}/XrayR.sh" || {
-        echo -e "${red}下载 XrayR 管理脚本失败${plain}"
-        exit 1
-    }
-    bash -n /usr/bin/XrayR.tmp || {
-        echo -e "${red}XrayR 管理脚本语法检查失败${plain}"
-        rm -f /usr/bin/XrayR.tmp
-        exit 1
-    }
-    mv -f /usr/bin/XrayR.tmp /usr/bin/XrayR
-    chmod +x /usr/bin/XrayR
-    ln -sfn /usr/bin/XrayR /usr/bin/xrayr
 
     if [[ $fresh_install == 1 ]]; then
         echo -e "${green}XrayR ${last_version}${plain} 安装完成，等待手动配置"
         echo "NaiveProxy 请参考 config/naive.example.yml，9.12.29 起面板可选 H2（TCP）、H3（UDP）或双协议。请按需放行端口。"
         echo "全新安装，请先编辑 /etc/XrayR/config.yml，配置完成后执行：systemctl enable --now XrayR"
-    else
-        systemctl enable XrayR || exit 1
-        systemctl restart XrayR || exit 1
-        sleep 2
-        if check_status; then
+    elif [[ $active == 1 ]]; then
+        if systemctl restart XrayR && sleep 3 && check_status; then
             echo -e "${green}XrayR ${last_version} 安装并启动成功${plain}"
         else
-            echo -e "${red}XrayR 启动失败，请执行：journalctl -u XrayR -n 100 --no-pager${plain}"
+            echo '新版本启动失败，正在恢复原程序' >&2
+            if cp -p "$backup/XrayR" "$stage/previous" && mv -f "$stage/previous" /usr/local/XrayR/XrayR &&
+               systemctl restart XrayR && sleep 3 && check_status; then
+                echo '旧程序已恢复运行' >&2
+            else
+                echo "回滚失败，请检查 $backup 和服务日志" >&2
+            fi
             exit 1
         fi
+    else
+        echo '程序已安装，服务保持停止。核对配置后执行 systemctl enable --now XrayR'
     fi
 
     cd "$cur_dir" || exit 1
