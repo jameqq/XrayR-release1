@@ -158,6 +158,20 @@ install_XrayR() {
         echo "版本与下载目标不符，未替换程序"
         exit 1
     fi
+    # Verify recovery space and local configuration before replacing a running installation.
+    if [[ -f /usr/local/XrayR/XrayR ]]; then
+        if [[ -f /etc/XrayR/config.yml && ! -s /etc/XrayR/config.yml ]]; then
+            echo "配置为空，未替换程序。请先检查 /etc/XrayR/config.yml"
+            exit 1
+        fi
+        local available needed
+        available=$(df -Pk /usr/local/XrayR | awk 'END {print $4}')
+        needed=$(du -sk /usr/local/XrayR/XrayR XrayR /etc/XrayR 2>/dev/null | awk '{s+=$1} END{print s+8192}')
+        if [[ ! $available =~ ^[0-9]+$ || $available -lt $needed ]]; then
+            echo "备份及更新空间不足，未替换程序"
+            exit 1
+        fi
+    fi
     download XrayR.sh "${raw_base}/XrayR.sh" && bash -n XrayR.sh || exit 1
     active=0
     if [[ -f /usr/local/XrayR/XrayR ]]; then
@@ -216,8 +230,8 @@ install_XrayR() {
         echo '程序已安装，服务保持停止。核对配置后执行 systemctl enable --now XrayR'
     fi
 
-    if [[ $last_version == V.9.12.31 ]]; then
-        echo '服务运行后可在面板节点编辑页核对 VLESS 加密、流控与 REALITY 上报。请分别刷新订阅验证连接。'
+    if [[ $last_version == V.9.12.32 ]]; then
+        echo '请在面板节点列表的订阅健康检查中核对版本、REALITY、传输、Vision 和公钥摘要，刷新订阅后实测。'
     fi
     cd "$cur_dir" || exit 1
     echo "XrayR 管理脚本已安装，可执行：XrayR"
