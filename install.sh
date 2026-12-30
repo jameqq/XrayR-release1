@@ -216,6 +216,9 @@ install_XrayR() {
         echo '程序已安装，服务保持停止。核对配置后执行 systemctl enable --now XrayR'
     fi
 
+    if [[ $last_version == V.9.12.31 ]]; then
+        echo '服务运行后可在面板节点编辑页核对 VLESS 加密、流控与 REALITY 上报。请分别刷新订阅验证连接。'
+    fi
     cd "$cur_dir" || exit 1
     echo "XrayR 管理脚本已安装，可执行：XrayR"
 }

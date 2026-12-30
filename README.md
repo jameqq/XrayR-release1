@@ -47,8 +47,10 @@ docker compose up -d --no-deps xrayr
 
 Shell 安装使用 XrayRP 的 Release 包和同名 .dgst。指定版本可传完整标签，如 `XrayR update V.9.12.20`，纯数字版本按 V. 前缀解析。面板管理已安装的 XrayR.service 时只替换验证过的程序并通过 systemd 重启，不重新运行安装脚本。
 
-### 9.12.30 更新和回退
+### 9.12.31 更新和回退
 
 Shell 安装器先校验下载包和管理脚本。更新时请预留一份旧程序的空间。原程序及顶层 YAML、JSON 和 rulelist 保存在输出提示的 backup 目录，备份含敏感配置，请妥善保管。原服务正在运行时才重启，重启失败或 3 秒后未运行则恢复旧程序并返回失败。该检查只确认服务状态，更新后还需核对节点心跳和真实连接。人工回退时停止服务、用备份内的 XrayR 替换 /usr/local/XrayR/XrayR 后启动，保留流量队列。
 
-Docker 部署请在 docker-compose.yml 中直接填写固定镜像标签或完整摘要，例如 docker.io/jamqi20/xray2023:V.9.12.30。保留 image 字段的字面值供 Agent 核对。更新前记录旧镜像摘要并备份 config，先 pull 再 up，回退时改回旧摘要并重复上述步骤。
+Docker 部署请在 docker-compose.yml 中直接填写固定镜像标签或完整摘要，例如 docker.io/jamqi20/xray2023:V.9.12.31。保留 image 字段的字面值供 Agent 核对。更新前记录旧镜像摘要并备份 config，先 pull 再 up，回退时改回旧摘要并重复上述步骤。
+
+9.12.31 起，SSPanel 节点通过原有心跳上报 REALITY 要求和 VLESS 传输、加密开关及 Vision 生效状态，不上报解密参数。更新后请核对节点编辑页的订阅诊断。旧后端不需要新增配置。对使用 XHTTP 的节点，分别核对 ClashMeta、V2Ray-VLESS 和 Shadowrocket 的路径、模式和实际连接。保持现有 Agent 与生产服务不变时，只需更新安装文件，无需执行安装命令。
