@@ -38,8 +38,8 @@ if [[ ${1:-} == --with-agent || ${1:-} == --update-agent ]]; then
         exit 1
     fi
     echo "Metron Agent $installed"
-    if [[ $(printf '%s\n' 1.4.0 "$installed" | sort -V | head -n 1) != 1.4.0 ]]; then
-        echo '当前 Agent 低于 1.4.0，请核对面板分发的签名包。' >&2
+    if [[ $(printf '%s\n' 1.4.1 "$installed" | sort -V | head -n 1) != 1.4.1 ]]; then
+        echo '当前 Agent 低于 1.4.1，请核对面板分发的签名包。' >&2
     fi
     exit 0
 fi
@@ -231,8 +231,8 @@ install_XrayR() {
         echo '程序已安装，服务保持停止。核对配置后执行 systemctl enable --now XrayR'
     fi
 
-    if [[ $last_version == V.9.12.32 ]]; then
-        echo '请在面板节点列表的订阅健康检查中核对版本、REALITY、传输、Vision 和公钥摘要，刷新订阅后实测。'
+    if [[ $last_version == V.9.12.33 ]]; then
+        echo '请在面板节点列表的订阅健康检查中核对版本、REALITY、传输、Vision 和公钥摘要，刷新订阅后实测。启用 HY2 自动跳跃需 nft、网络管理权限及放行对应 UDP 范围。'
     fi
     cd "$cur_dir" || exit 1
     echo "XrayR 管理脚本已安装，可执行：XrayR"
