@@ -1,6 +1,6 @@
 services:
   xrayr:
-    image: docker.io/jamqi20/xray2023:latest
+    image: docker.io/jamqi20/xray2023:${XRAYR_TAG:-V.9.13.2}
     volumes:
       - ./config:/etc/XrayR/ # 映射配置文件夹
     restart: always

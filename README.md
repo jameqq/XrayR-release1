@@ -43,7 +43,7 @@ docker compose pull xrayr
 docker compose up -d --no-deps xrayr
 ```
 
-旧版客户端将 `docker compose` 换为 `docker-compose`。默认镜像为 `docker.io/jamqi20/xray2023:latest`。通过 SSPanel-Metron 升级时，选择已同步的固定标签，Agent 会锁定摘要并仅重建 xrayr。不要同时手动更新。
+旧版客户端将 `docker compose` 换为 `docker-compose`。新部署默认固定 `docker.io/jamqi20/xray2023:V.9.13.2`，手动部署可在同目录的 `.env` 设置 `XRAYR_TAG=V.9.13.1` 回退。通过 SSPanel-Metron 升级时，选择已同步的固定标签，Agent 会锁定摘要并仅重建 xrayr。不要同时手动更新。
 
 Shell 安装使用 XrayRP 的 Release 包和同名 .dgst。指定版本可传完整标签，如 `XrayR update V.9.12.20`，纯数字版本按 V. 前缀解析。面板管理已安装的 XrayR.service 时只替换验证过的程序并通过 systemd 重启，不重新运行安装脚本。
 
@@ -56,6 +56,10 @@ Docker 部署请在 docker-compose.yml 中直接填写固定镜像标签或完�
 9.12.31 起，SSPanel 节点通过原有心跳上报 REALITY 要求和 VLESS 传输、加密开关及 Vision 生效状态，不上报解密参数。更新后请核对节点编辑页的订阅诊断。旧后端不需要新增配置。对使用 XHTTP 的节点，分别核对 ClashMeta、V2Ray-VLESS 和 Shadowrocket 的路径、模式和实际连接。保持现有 Agent 与生产服务不变时，只需更新安装文件，无需执行安装命令。
 
 9.12.32 在替换旧程序前检查可用空间及已有配置是否为空。程序启动后，从 SSPanel 节点列表展开「订阅健康检查」。VLESS 节点心跳会附带版本、传输、XHTTP 模式、Vision 和公钥摘要。报告不含解密密钥。旧版上报缺少字段时显示待上报。升级前备份配置并保留队列，如需回退可固定 V.9.12.31。配置非空检查不能替代客户端实连。
+
+## 9.13.2 与 Agent 1.5.1
+
+升级前核对面板流量核查页。Agent 将阻止存在隔离文件、无法读取队列或积压超过 2 分钟的实例升级。先核对网络、时钟和账单，保留队列文件。恢复和备份仍可执行。Shell 安装器校验 9.12 和 9.13 的程序版本及发布摘要。Docker 手动升级先拉取固定版本，成功后执行 `docker compose up -d --no-deps xrayr`，保留配置挂载。
 
 ## 9.12.33 与 Agent 1.4.1
 
